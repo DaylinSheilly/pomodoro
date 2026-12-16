@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Pomodoro</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-theme="idle" data-paused="false">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Pomodoro</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button
+          id="btn-mute"
+          type="button"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Silenciar alertas sonoras"
+          title="Silenciar / Activar sonido"
+        >
+          <svg id="icon-sound-on" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="mute-label" class="icon-btn-text">Sonido</span>
+        </button>
+
+        <button
+          id="btn-settings"
+          type="button"
+          class="icon-btn"
+          aria-expanded="false"
+          aria-controls="settings-drawer"
+          aria-label="Abrir configuración"
+          title="Configuración"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+          <span class="icon-btn-text">Configuración</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="banners" aria-live="polite">
+      <div id="banner-autoplay" class="banner banner-warning" role="status" hidden>
+        <div class="banner-content">
+          <span class="banner-text">El navegador bloqueó el audio automático.</span>
+          <button id="btn-enable-audio" type="button" class="banner-action">Activar sonido</button>
+        </div>
+        <button id="btn-dismiss-autoplay" type="button" class="banner-close" aria-label="Ocultar aviso de audio">&times;</button>
+      </div>
+
+      <div id="banner-sleep" class="banner banner-info" role="status" hidden>
+        <div class="banner-content">
+          <span id="sleep-banner-text" class="banner-text">El bloque anterior finalizó mientras el equipo estuvo inactivo.</span>
+        </div>
+        <button id="btn-dismiss-sleep" type="button" class="banner-close" aria-label="Ocultar aviso de inactividad">&times;</button>
+      </div>
+    </div>
+
+    <main class="stage">
+      <section id="timer-card" class="timer-card" aria-label="Temporizador Pomodoro">
+        <div class="phase-header">
+          <span id="phase-label" class="phase-badge">Enfoque · Bloque 1 de 2</span>
+          <div id="cycle-dots" class="cycle-dots" aria-hidden="true"></div>
+        </div>
+
+        <div class="clock-wrapper">
+          <svg class="progress-svg" viewBox="0 0 260 260" aria-hidden="true">
+            <circle class="ring-track" cx="130" cy="130" r="118"></circle>
+            <circle id="progress-ring" class="ring-progress" cx="130" cy="130" r="118"></circle>
+          </svg>
+          <div class="clock-center">
+            <div id="timer-display" class="timer-display" role="timer" aria-live="off">60:00</div>
+            <p id="status-subtitle" class="status-subtitle">Inicio automático a las 07:30</p>
+          </div>
+        </div>
+
+        <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+        <div class="controls-primary">
+          <button id="btn-primary" type="button" class="btn btn-primary">Iniciar</button>
+        </div>
+
+        <div id="controls-secondary" class="controls-secondary" hidden>
+          <button id="btn-reset-block" type="button" class="btn btn-ghost">Reiniciar bloque</button>
+          <button id="btn-skip" type="button" class="btn btn-ghost">Saltar</button>
+          <button id="btn-reset-cycle" type="button" class="btn btn-ghost btn-subtle-danger">Reiniciar ciclo</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="settings-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside
+    id="settings-drawer"
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-title"
+    hidden
+  >
+    <div class="drawer-header">
+      <h2 id="settings-title" class="drawer-title">Configuración</h2>
+      <button id="btn-close-settings" type="button" class="icon-btn icon-btn-compact" aria-label="Cerrar configuración">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <form id="settings-form" novalidate>
+        <fieldset class="settings-group">
+          <legend class="settings-legend">Duraciones y ciclo</legend>
+          <p class="settings-hint">Los cambios de duración o intervalo aplican a partir del siguiente bloque.</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="input-focus-minutes">Enfoque (min)</label>
+              <input id="input-focus-minutes" name="focusMinutes" type="number" inputmode="numeric" min="1" max="180" step="1" value="60">
+              <span id="error-focus-minutes" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="field">
+              <label for="input-short-break">Descanso corto (min)</label>
+              <input id="input-short-break" name="shortBreakMinutes" type="number" inputmode="numeric" min="1" max="60" step="1" value="5">
+              <span id="error-short-break" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="field">
+              <label for="input-long-break">Descanso largo (min)</label>
+              <input id="input-long-break" name="longBreakMinutes" type="number" inputmode="numeric" min="1" max="90" step="1" value="15">
+              <span id="error-long-break" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="field">
+              <label for="input-long-break-interval">Bloques hasta descanso largo</label>
+              <input id="input-long-break-interval" name="longBreakInterval" type="number" inputmode="numeric" min="1" max="10" step="1" value="2">
+              <span id="error-long-break-interval" class="field-error" role="alert"></span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="settings-group">
+          <legend class="settings-legend">Visualización y horario</legend>
+
+          <div class="field">
+            <span class="field-label">Modo del temporizador</span>
+            <div class="segmented" role="radiogroup" aria-label="Modo de visualización del temporizador">
+              <label class="segmented-option">
+                <input id="mode-countdown" type="radio" name="displayMode" value="countdown" checked>
+                <span>Cuenta regresiva</span>
+              </label>
+              <label class="segmented-option">
+                <input id="mode-countup" type="radio" name="displayMode" value="countup">
+                <span>Cuenta progresiva</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-auto-start-time">Hora de inicio automático (hora local)</label>
+            <input id="input-auto-start-time" name="autoStartTime" type="time" value="07:30" required>
+            <span class="field-help">Inicia el primer bloque automáticamente cada día al llegar a esta hora o al abrir después.</span>
+            <span id="error-auto-start-time" class="field-error" role="alert"></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="settings-group">
+          <legend class="settings-legend">Transiciones entre bloques</legend>
+
+          <label class="switch-row" for="toggle-auto-break">
+            <span class="switch-text">
+              <span class="switch-title">Enfoque → Descanso automático</span>
+              <span class="switch-desc">Inicia el descanso apenas finaliza el bloque de enfoque.</span>
+            </span>
+            <input id="toggle-auto-break" class="switch-input" type="checkbox" role="switch" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+
+          <label class="switch-row" for="toggle-auto-focus">
+            <span class="switch-text">
+              <span class="switch-title">Descanso → Enfoque automático</span>
+              <span class="switch-desc">Inicia el siguiente enfoque apenas finaliza el descanso.</span>
+            </span>
+            <input id="toggle-auto-focus" class="switch-input" type="checkbox" role="switch" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </fieldset>
+
+        <fieldset class="settings-group">
+          <legend class="settings-legend">Alertas sonoras</legend>
+
+          <div class="field">
+            <div class="volume-header">
+              <label for="input-volume">Volumen</label>
+              <span id="volume-value" class="volume-value">80%</span>
+            </div>
+            <input id="input-volume" name="volume" class="range-input" type="range" min="0" max="100" step="1" value="80">
+          </div>
+
+          <div class="sound-tests">
+            <button id="btn-test-sound-a" type="button" class="btn btn-secondary">Probar Sonido A (Enfoque)</button>
+            <button id="btn-test-sound-b" type="button" class="btn btn-secondary">Probar Sonido B (Descanso)</button>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+
+    <div class="drawer-footer">
+      <span id="save-status" class="save-status" aria-live="polite">Cambios guardados automáticamente</span>
+      <button id="btn-restore-defaults" type="button" class="btn btn-ghost">Restaurar valores predeterminados</button>
+    </div>
+  </aside>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/timer.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/scheduler.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
